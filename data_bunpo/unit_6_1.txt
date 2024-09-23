@@ -1,0 +1,4 @@
+もし　＋　たら - - Nếu _ thì _
+もし　＋　たら　＋　としても - - Dẫu có gì đi nữa thì
+もしも　＋　なら - - Nếu được cho thêm một lần nữa thì
+もしも　＋　ても - - Dẫu có được cho thêm một lần nữa thì 

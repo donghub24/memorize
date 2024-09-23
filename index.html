@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>日本語</title>
+  <link rel="stylesheet" href="toast.style.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="button.style.css">
+  <!-- <script src="toast.js"></script> -->
+</head>
+
+<body>
+  <h2>データーを挿入する</h2>
+  <input type="file" id="fileInput" accept=".txt" multiple>
+  <div>
+    <div id="text-container-wrapper">
+      <div id="text-container">
+        <div id="japanese">
+          <p id="main-display">こんにちは</p>
+        </div>
+        <div id="vietnamese">
+          <p id="secondary-display">こんにちは</p>
+          <p id="thirdary-display">Xin chào</p>
+        </div>
+      </div>
+      <div id="text-counter">
+        <div id="current">0</div>
+        <span>/</span>
+        <div id="total">10</div>
+      </div>
+    </div>
+    <div id="button-container">
+      <button onclick="showDetail()" class="button button0">Show</button>
+      <button onclick="prev()" class="button button2">Previous</button>
+      <button onclick="next()" class="button button2">Next</button>
+      <button onclick="toggleMark()" style="width: 120px" id="btn-mark" class="button button3">Mark</button>
+      <button onclick="showMarked()" class="button button1">Show Mark</button>
+      <button onclick="showAll()" class="button button1">Show All</button>
+      <button onclick="toggleLanguage(event)" class="button button0">JP</button>
+    </div>
+  </div>
+
+  <script>
+    let ORIGINAL_DATA = [];
+    let DATA = [];
+    let currPointer = 0;
+    let languages = ['JP', 'VN', 'RD'];
+    let languagePointer = 0;
+
+    const $japanese = document.querySelector('#japanese');
+    const $vietnamese = document.querySelector('#vietnamese');
+    const $mainDisplay = document.querySelector('#main-display');
+    const $secondaryDisplay = document.querySelector('#secondary-display');
+    const $thirdaryDisplay = document.querySelector('#thirdary-display');
+    const $fileInput = document.getElementById('fileInput');
+    const $current = document.querySelector('#text-counter #current');
+    const $total = document.querySelector('#text-counter #total');
+
+    const $btnMark = document.querySelector('#btn-mark');
+
+    // function showToast(message) {
+    //   new Toast({ message });
+    //   setTimeout(() => {
+    //     document.querySelector('.toastjs-btn.toastjs-btn--close')?.click();
+    //   }, 2000)
+    // }
+
+    function showDetail() {
+      $vietnamese.style.visibility = 'visible';
+    }
+
+    function showMarked() {
+      DATA = ORIGINAL_DATA.filter(datum => datum.isMarked);
+      currPointer = 0;
+      toggleData();
+    }
+
+    function showAll() {
+      DATA = [...ORIGINAL_DATA];
+      currPointer = 0;
+      toggleData();
+    }
+
+    function prev() {
+      if (currPointer <= 0) return;
+      currPointer = currPointer - 1;
+      $vietnamese.style.visibility = 'hidden';
+      toggleData();
+    }
+
+    function next() {
+      if (currPointer >= DATA.length - 1) return;
+      currPointer = currPointer + 1;
+      $vietnamese.style.visibility = 'hidden';
+      toggleData();
+    }
+
+    function toggleMark() {
+      DATA[currPointer].isMarked = !DATA[currPointer].isMarked;
+      toggleData(false)
+    }
+
+    function toggleLanguage(event) {
+      if (languagePointer < languages.length - 1) languagePointer += 1
+      else languagePointer = 0;
+
+      event.target.textContent = languages[languagePointer];
+      toggleData();
+    }
+
+    function getLocalData() {
+      return JSON.parse(localStorage.getItem('data')) || [];
+    }
+
+    function updateLocalData(data) {
+      localStorage.setItem('data', JSON.stringify(data))
+    }
+
+    function toggleData(updateData = true) {
+      if (updateData) {
+        switch (languages[languagePointer]) {
+          case 'JP': {
+            showJapanese();
+            break;
+          } case 'VN': {
+            showVietnamese();
+            break;
+          } case 'RD': {
+            if (Math.random() >= 0.5) showJapanese();
+            else showVietnamese()
+          }
+        }
+
+      }
+      if (DATA[currPointer]?.isMarked) {
+        $mainDisplay.classList.add('marked')
+        $btnMark.textContent = 'Unmark'
+      } else {
+        $mainDisplay.classList.remove('marked')
+        $btnMark.textContent = 'Mark'
+      }
+
+      // reset counter
+      $current.textContent = DATA?.length ? currPointer + 1 : 0;
+      $total.textContent = DATA?.length;
+
+      updateLocalData(ORIGINAL_DATA);
+    }
+
+    function showJapanese() {
+      $mainDisplay.innerHTML = DATA[currPointer]?.kanji;
+      $secondaryDisplay.innerHTML = DATA[currPointer]?.romanji;
+      $thirdaryDisplay.innerHTML = DATA[currPointer]?.betonamu;
+    }
+
+    function showVietnamese() {
+      $mainDisplay.innerHTML = DATA[currPointer]?.betonamu;
+      $secondaryDisplay.innerHTML = DATA[currPointer]?.kanji;
+      $thirdaryDisplay.innerHTML = DATA[currPointer]?.romanji;
+    }
+
+
+    $fileInput.addEventListener('change', async function (event) {
+      const files = event.target.files;
+
+      if (files.length > 0) {
+        const promiseContainer = []
+        for (const file of Array.from(files)) {
+          const promise = new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = function (e) {
+              const rawData = e.target.result;
+              // Parse and combine data from all files
+              const fileData = rawData.split('\r\n').map(word => {
+                const splitContent = word.split('-');
+                return {
+                  kanji: splitContent[0] ? splitContent[0].trim() : '',
+                  romanji: splitContent[1] ? splitContent[1].trim() : '',
+                  betonamu: splitContent[2] ? splitContent[2].trim() : '',
+                  isMarked: false,
+                }
+              }).filter(word => word.kanji);
+              resolve(fileData)
+            };
+            reader.onerror = function (e) {
+              reject(e)
+            }
+            reader.readAsText(file);
+          })
+          promiseContainer.push(promise);
+        };
+
+        const promiseData = await Promise.all(promiseContainer)
+        const finalData = promiseData.flat().sort(() => Math.random() - 0.5)
+
+        // in-initialize data
+        ORIGINAL_DATA = finalData;
+        DATA = [...ORIGINAL_DATA];
+        // post-initialization data
+        updateLocalData(DATA)
+        toggleData()
+
+        $fileInput.value = ''; // Clear the input after processing all files
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      switch (event.key) {
+        case 'ArrowRight': {
+          next();
+          break;
+        }
+        case 'ArrowLeft': {
+          prev();
+          break;
+        }
+        case ' ': {
+          showDetail();
+          break;
+        }
+        case 'Enter': {
+          toggleMark();
+          break;
+        }
+      }
+    })
+
+    function onLoad() {
+      const cache = getLocalData();
+      ORIGINAL_DATA = cache;
+      DATA = [...ORIGINAL_DATA];
+
+      toggleData()
+    }
+
+    onLoad()
+  </script>
+</body>
+
+</html>
