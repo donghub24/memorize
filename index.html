@@ -52,7 +52,9 @@
 
   <script src="vendor/xlsx.full.min.js"></script>
   <script>
-    const DATA_URL = 'data.xlsx';
+    // The Google Sheet must be shared as "Anyone with the link can view"
+    const SHEET_ID = '1lPWJYIe36ipXq3GjRQNLH_Tx1w9epTpXxI9K8PVyS4w';
+    const DATA_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=xlsx`;
     let workbook = null;
     let ORIGINAL_DATA = [];
     let DATA = [];
@@ -198,10 +200,11 @@
       const key = datum => datum.kanji + '|' + datum.betonamu;
       const previouslyMarked = new Set(ORIGINAL_DATA.filter(datum => datum.isMarked).map(key));
 
-      // Columns: kanji, romaji, meaning (first row is the header)
-      const words = names.flatMap(name =>
-        XLSX.utils.sheet_to_json(workbook.Sheets[name], { header: 1, blankrows: false }).slice(1)
-      ).map(([kanji, romanji, betonamu]) => ({
+      // Columns: kanji, romaji, meaning. A first row starting with "kanji" is a header.
+      const words = names.flatMap(name => {
+        const rows = XLSX.utils.sheet_to_json(workbook.Sheets[name], { header: 1, blankrows: false });
+        return String(rows[0]?.[0] ?? '').trim().toLowerCase() === 'kanji' ? rows.slice(1) : rows;
+      }).map(([kanji, romanji, betonamu]) => ({
         kanji: String(kanji ?? '').trim(),
         romanji: String(romanji ?? '').trim(),
         betonamu: String(betonamu ?? '').trim(),
@@ -224,8 +227,7 @@
         workbook = XLSX.read(await response.arrayBuffer(), { type: 'array' });
         renderSheetList();
       } catch (error) {
-        // fetch is blocked on file://, so fall back to the manual file input
-        $sheetList.textContent = `Could not load ${DATA_URL}. Choose an .xlsx file instead.`;
+        $sheetList.textContent = 'Could not load the Google Sheet. Check that it is shared with "Anyone with the link", or choose an .xlsx file instead.';
       }
     }
 
@@ -265,6 +267,7 @@
       DATA = [...ORIGINAL_DATA];
 
       toggleData()
+      if (!DATA.length) $picker.open = true;
       loadWorkbook();
     }
 
