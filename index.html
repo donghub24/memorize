@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>日本語</title>
   <link rel="stylesheet" href="toast.style.css">
   <link rel="stylesheet" href="style.css">
@@ -173,7 +173,7 @@
             reader.onload = function (e) {
               const rawData = e.target.result;
               // Parse and combine data from all files
-              const fileData = rawData.split('\r\n').map(word => {
+              const fileData = rawData.split(/\r?\n/).map(word => {
                 const splitContent = word.split('-');
                 return {
                   kanji: splitContent[0] ? splitContent[0].trim() : '',

@@ -6,6 +6,9 @@ body {
   height: 100vh;
   background-color: black;
   overflow: hidden;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  box-sizing: border-box;
 }
 
 #text-container-wrapper {
@@ -49,8 +52,8 @@ body {
 
 #text-counter {
   position: fixed;
-  top: 10px;
-  right: 10px;
+  top: calc(10px + env(safe-area-inset-top));
+  right: calc(10px + env(safe-area-inset-right));
   font-size: 45px;
   display: grid;
   grid-template-columns: repeat(3, auto);
