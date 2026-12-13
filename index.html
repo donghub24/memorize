@@ -12,8 +12,16 @@
 </head>
 
 <body>
-  <h2>データーを挿入する</h2>
-  <input type="file" id="fileInput" accept=".txt" multiple>
+  <details id="picker">
+    <summary>データーを選択する</summary>
+    <div id="picker-actions">
+      <button class="button button1" onclick="selectSheets(true)">All</button>
+      <button class="button button1" onclick="selectSheets(false)">None</button>
+      <button class="button button0" onclick="loadSelected()">Load</button>
+      <input type="file" id="fileInput" accept=".xlsx,.xls">
+    </div>
+    <div id="sheet-list"></div>
+  </details>
   <div>
     <div id="text-container-wrapper">
       <div id="text-container">
@@ -42,7 +50,10 @@
     </div>
   </div>
 
+  <script src="vendor/xlsx.full.min.js"></script>
   <script>
+    const DATA_URL = 'data.xlsx';
+    let workbook = null;
     let ORIGINAL_DATA = [];
     let DATA = [];
     let currPointer = 0;
@@ -55,6 +66,8 @@
     const $secondaryDisplay = document.querySelector('#secondary-display');
     const $thirdaryDisplay = document.querySelector('#thirdary-display');
     const $fileInput = document.getElementById('fileInput');
+    const $picker = document.getElementById('picker');
+    const $sheetList = document.getElementById('sheet-list');
     const $current = document.querySelector('#text-counter #current');
     const $total = document.querySelector('#text-counter #total');
 
@@ -162,51 +175,70 @@
     }
 
 
-    $fileInput.addEventListener('change', async function (event) {
-      const files = event.target.files;
-
-      if (files.length > 0) {
-        const promiseContainer = []
-        for (const file of Array.from(files)) {
-          const promise = new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = function (e) {
-              const rawData = e.target.result;
-              // Parse and combine data from all files
-              const fileData = rawData.split(/\r?\n/).map(word => {
-                const splitContent = word.split('-');
-                return {
-                  kanji: splitContent[0] ? splitContent[0].trim() : '',
-                  romanji: splitContent[1] ? splitContent[1].trim() : '',
-                  betonamu: splitContent[2] ? splitContent[2].trim() : '',
-                  isMarked: false,
-                }
-              }).filter(word => word.kanji);
-              resolve(fileData)
-            };
-            reader.onerror = function (e) {
-              reject(e)
-            }
-            reader.readAsText(file);
-          })
-          promiseContainer.push(promise);
-        };
-
-        const promiseData = await Promise.all(promiseContainer)
-        const finalData = promiseData.flat().sort(() => Math.random() - 0.5)
-
-        // in-initialize data
-        ORIGINAL_DATA = finalData;
-        DATA = [...ORIGINAL_DATA];
-        // post-initialization data
-        updateLocalData(DATA)
-        toggleData()
-
-        $fileInput.value = ''; // Clear the input after processing all files
+    function renderSheetList() {
+      $sheetList.innerHTML = '';
+      for (const name of workbook.SheetNames) {
+        const label = document.createElement('label');
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.value = name;
+        label.append(checkbox, ' ' + name);
+        $sheetList.append(label);
       }
+    }
+
+    function selectSheets(checked) {
+      $sheetList.querySelectorAll('input').forEach(input => input.checked = checked);
+    }
+
+    function loadSelected() {
+      const names = [...$sheetList.querySelectorAll('input:checked')].map(input => input.value);
+      if (!names.length) return;
+
+      const key = datum => datum.kanji + '|' + datum.betonamu;
+      const previouslyMarked = new Set(ORIGINAL_DATA.filter(datum => datum.isMarked).map(key));
+
+      // Columns: kanji, romaji, meaning (first row is the header)
+      const words = names.flatMap(name =>
+        XLSX.utils.sheet_to_json(workbook.Sheets[name], { header: 1, blankrows: false }).slice(1)
+      ).map(([kanji, romanji, betonamu]) => ({
+        kanji: String(kanji ?? '').trim(),
+        romanji: String(romanji ?? '').trim(),
+        betonamu: String(betonamu ?? '').trim(),
+        isMarked: false,
+      })).filter(word => word.kanji);
+      words.forEach(word => word.isMarked = previouslyMarked.has(key(word)));
+
+      ORIGINAL_DATA = words.sort(() => Math.random() - 0.5);
+      DATA = [...ORIGINAL_DATA];
+      currPointer = 0;
+      $vietnamese.style.visibility = 'hidden';
+      toggleData();
+      $picker.open = false;
+    }
+
+    async function loadWorkbook() {
+      try {
+        const response = await fetch(DATA_URL);
+        if (!response.ok) throw new Error(response.status);
+        workbook = XLSX.read(await response.arrayBuffer(), { type: 'array' });
+        renderSheetList();
+      } catch (error) {
+        // fetch is blocked on file://, so fall back to the manual file input
+        $sheetList.textContent = `Could not load ${DATA_URL}. Choose an .xlsx file instead.`;
+      }
+    }
+
+    $fileInput.addEventListener('change', async function (event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+      renderSheetList();
+      $fileInput.value = '';
     });
 
     document.addEventListener('keydown', (event) => {
+      if (event.target.closest('#picker')) return;
       switch (event.key) {
         case 'ArrowRight': {
           next();
@@ -233,6 +265,7 @@
       DATA = [...ORIGINAL_DATA];
 
       toggleData()
+      loadWorkbook();
     }
 
     onLoad()

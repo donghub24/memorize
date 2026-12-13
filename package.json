@@ -4,13 +4,10 @@
   "private": true,
   "description": "Japanese vocabulary memorization app",
   "scripts": {
-    "build": "node scripts/build-www.js"
-  },
-  "dependencies": {
-    "@capacitor/core": "^7.6.11",
-    "@capacitor/ios": "^7.6.11"
+    "build:xlsx": "node scripts/build-xlsx.js",
+    "vendor": "node -e \"require('fs').cpSync('node_modules/xlsx/dist/xlsx.full.min.js','vendor/xlsx.full.min.js')\""
   },
   "devDependencies": {
-    "@capacitor/cli": "^7.6.11"
+    "xlsx": "^0.18.5"
   }
 }

@@ -1,9 +1,0 @@
-{
-  "appId": "com.memorize.app",
-  "appName": "Memorize",
-  "webDir": "www",
-  "ios": {
-    "contentInset": "never",
-    "backgroundColor": "#000000"
-  }
-}
