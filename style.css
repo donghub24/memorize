@@ -61,14 +61,29 @@ body {
 }
 #sheet-select {
   display: block;
-  margin: 10px auto;
-  max-width: calc(100% - 20px);
-  padding: 8px 12px;
+  box-sizing: border-box;
+  width: min(320px, calc(100% - 24px));
+  margin: 12px auto 0;
+  padding: 10px 40px 10px 14px;
   font-size: 16px;
-  background: black;
+  color: white;
+  background-color: #111;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2304AA6D' stroke-width='2'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
   border: 2px solid #04AA6D;
+  border-radius: 6px;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+#sheet-select:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(4, 170, 109, 0.4);
 }
 
 #sheet-select option {
-  background: black;
+  color: white;
+  background: #111;
 }
