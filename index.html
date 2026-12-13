@@ -12,16 +12,7 @@
 </head>
 
 <body>
-  <details id="picker">
-    <summary>データーを選択する</summary>
-    <div id="picker-actions">
-      <button class="button button1" onclick="selectSheets(true)">All</button>
-      <button class="button button1" onclick="selectSheets(false)">None</button>
-      <button class="button button0" onclick="loadSelected()">Load</button>
-      <input type="file" id="fileInput" accept=".xlsx,.xls">
-    </div>
-    <div id="sheet-list"></div>
-  </details>
+  <select id="sheet-select" aria-label="Sheet"></select>
   <div>
     <div id="text-container-wrapper">
       <div id="text-container">
@@ -67,9 +58,7 @@
     const $mainDisplay = document.querySelector('#main-display');
     const $secondaryDisplay = document.querySelector('#secondary-display');
     const $thirdaryDisplay = document.querySelector('#thirdary-display');
-    const $fileInput = document.getElementById('fileInput');
-    const $picker = document.getElementById('picker');
-    const $sheetList = document.getElementById('sheet-list');
+    const $sheetSelect = document.getElementById('sheet-select');
     const $current = document.querySelector('#text-counter #current');
     const $total = document.querySelector('#text-counter #total');
 
@@ -112,8 +101,22 @@
       toggleData();
     }
 
+    function wordKey(datum) {
+      return datum.kanji + '|' + datum.betonamu;
+    }
+
+    function getMarkedKeys() {
+      return new Set(JSON.parse(localStorage.getItem('marked')) || []);
+    }
+
     function toggleMark() {
-      DATA[currPointer].isMarked = !DATA[currPointer].isMarked;
+      const datum = DATA[currPointer];
+      if (!datum) return;
+      datum.isMarked = !datum.isMarked;
+      const marked = getMarkedKeys();
+      if (datum.isMarked) marked.add(wordKey(datum));
+      else marked.delete(wordKey(datum));
+      localStorage.setItem('marked', JSON.stringify([...marked]));
       toggleData(false)
     }
 
@@ -165,59 +168,49 @@
     }
 
     function showJapanese() {
-      $mainDisplay.innerHTML = DATA[currPointer]?.kanji;
-      $secondaryDisplay.innerHTML = DATA[currPointer]?.romanji;
-      $thirdaryDisplay.innerHTML = DATA[currPointer]?.betonamu;
+      $mainDisplay.innerHTML = DATA[currPointer]?.kanji ?? '';
+      $secondaryDisplay.innerHTML = DATA[currPointer]?.romanji ?? '';
+      $thirdaryDisplay.innerHTML = DATA[currPointer]?.betonamu ?? '';
     }
 
     function showVietnamese() {
-      $mainDisplay.innerHTML = DATA[currPointer]?.betonamu;
-      $secondaryDisplay.innerHTML = DATA[currPointer]?.kanji;
-      $thirdaryDisplay.innerHTML = DATA[currPointer]?.romanji;
+      $mainDisplay.innerHTML = DATA[currPointer]?.betonamu ?? '';
+      $secondaryDisplay.innerHTML = DATA[currPointer]?.kanji ?? '';
+      $thirdaryDisplay.innerHTML = DATA[currPointer]?.romanji ?? '';
     }
 
 
-    function renderSheetList() {
-      $sheetList.innerHTML = '';
-      for (const name of workbook.SheetNames) {
-        const label = document.createElement('label');
-        const checkbox = document.createElement('input');
-        checkbox.type = 'checkbox';
-        checkbox.value = name;
-        label.append(checkbox, ' ' + name);
-        $sheetList.append(label);
+    function renderSheetSelect() {
+      $sheetSelect.innerHTML = '';
+      for (const name of ['All', ...workbook.SheetNames]) {
+        $sheetSelect.add(new Option(name, name));
       }
+      const saved = localStorage.getItem('sheet');
+      $sheetSelect.value = [...$sheetSelect.options].some(o => o.value === saved) ? saved : workbook.SheetNames[0];
     }
 
-    function selectSheets(checked) {
-      $sheetList.querySelectorAll('input').forEach(input => input.checked = checked);
-    }
-
+    // Columns: A = kanji, B = romaji, C = meaning
     function loadSelected() {
-      const names = [...$sheetList.querySelectorAll('input:checked')].map(input => input.value);
-      if (!names.length) return;
+      const selected = $sheetSelect.value;
+      localStorage.setItem('sheet', selected);
+      const names = selected === 'All' ? workbook.SheetNames : [selected];
+      const marked = getMarkedKeys();
 
-      const key = datum => datum.kanji + '|' + datum.betonamu;
-      const previouslyMarked = new Set(ORIGINAL_DATA.filter(datum => datum.isMarked).map(key));
-
-      // Columns: kanji, romaji, meaning. A first row starting with "kanji" is a header.
-      const words = names.flatMap(name => {
-        const rows = XLSX.utils.sheet_to_json(workbook.Sheets[name], { header: 1, blankrows: false });
-        return String(rows[0]?.[0] ?? '').trim().toLowerCase() === 'kanji' ? rows.slice(1) : rows;
-      }).map(([kanji, romanji, betonamu]) => ({
+      const words = names.flatMap(name =>
+        XLSX.utils.sheet_to_json(workbook.Sheets[name], { header: 1, blankrows: false })
+      ).map(([kanji, romanji, betonamu]) => ({
         kanji: String(kanji ?? '').trim(),
         romanji: String(romanji ?? '').trim(),
         betonamu: String(betonamu ?? '').trim(),
         isMarked: false,
       })).filter(word => word.kanji);
-      words.forEach(word => word.isMarked = previouslyMarked.has(key(word)));
+      words.forEach(word => word.isMarked = marked.has(wordKey(word)));
 
       ORIGINAL_DATA = words.sort(() => Math.random() - 0.5);
       DATA = [...ORIGINAL_DATA];
       currPointer = 0;
       $vietnamese.style.visibility = 'hidden';
       toggleData();
-      $picker.open = false;
     }
 
     async function loadWorkbook() {
@@ -225,22 +218,18 @@
         const response = await fetch(DATA_URL);
         if (!response.ok) throw new Error(response.status);
         workbook = XLSX.read(await response.arrayBuffer(), { type: 'array' });
-        renderSheetList();
+        renderSheetSelect();
+        loadSelected();
       } catch (error) {
-        $sheetList.textContent = 'Could not load the Google Sheet. Check that it is shared with "Anyone with the link", or choose an .xlsx file instead.';
+        $sheetSelect.innerHTML = '';
+        $sheetSelect.add(new Option('Could not load the Google Sheet (is it shared with "Anyone with the link"?)', ''));
       }
     }
 
-    $fileInput.addEventListener('change', async function (event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' });
-      renderSheetList();
-      $fileInput.value = '';
-    });
+    $sheetSelect.addEventListener('change', loadSelected);
 
     document.addEventListener('keydown', (event) => {
-      if (event.target.closest('#picker')) return;
+      if (event.target.closest('select')) return;
       switch (event.key) {
         case 'ArrowRight': {
           next();
@@ -267,7 +256,6 @@
       DATA = [...ORIGINAL_DATA];
 
       toggleData()
-      if (!DATA.length) $picker.open = true;
       loadWorkbook();
     }
 

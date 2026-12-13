@@ -59,28 +59,16 @@ body {
   grid-template-columns: repeat(3, auto);
   grid-gap: 5px;
 }
-#picker {
-  margin: 8px;
-}
-
-#picker[open] {
-  position: relative;
-  z-index: 1;
+#sheet-select {
+  display: block;
+  margin: 10px auto;
+  max-width: calc(100% - 20px);
+  padding: 8px 12px;
+  font-size: 16px;
   background: black;
+  border: 2px solid #04AA6D;
 }
 
-#picker-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  margin: 8px 0;
-}
-
-#sheet-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
-  gap: 4px;
-  max-height: 55vh;
-  overflow-y: auto;
+#sheet-select option {
+  background: black;
 }

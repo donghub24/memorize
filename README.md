@@ -12,9 +12,9 @@ Japanese vocabulary flashcards, hosted as a static page on GitHub Pages. Words a
 
 The sheet ID is set as `SHEET_ID` in [index.html](./index.html). Share the sheet as **Anyone with the link → Viewer**, or the page can't read it.
 
-Each tab (sheet) is one study set. Columns are `kanji | romaji | meaning`, with an optional header row starting with `kanji`. Edit the sheet in Google Sheets and refresh the page to pick up changes.
+Each tab (sheet) is one study set. Column A is the kanji, B the romaji and C the meaning. There is no header row, so every row with something in column A becomes a card. Edit the sheet in Google Sheets and refresh the page to pick up changes.
 
-In the page, open **Select data**, tick the tabs to study, and press **Load**. You can also pick an `.xlsx` file from your device. Progress and marks are saved in the browser.
+The dropdown at the top picks which tab to study (or **All**) and loads it right away. Progress and marks are saved in the browser.
 
 ## Run locally
 
